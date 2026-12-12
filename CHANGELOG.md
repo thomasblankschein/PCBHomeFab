@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.29.0 - 2026-12-12
+
+- **New: send to the printer.** With a [USB stick simulator](https://github.com/thomasblankschein/usb-stick-simulator)
+  at the printer (`PCBHOMEFAB_USBSTICK_URL` in the `.env`), the job page and the exposure series have a button "Send to
+  the printer": the `.pm3` file goes straight to the stick of the printer, which shows it a few seconds later (after a
+  running print). A new service `printer` sends it; it is the only service that reaches the home network (network
+  `lan`), and only the address of the `.env`. New endpoints `GET /v1/printer`, `POST /v1/jobs/{id}/printer` and
+  `POST /v1/exposure-series/printer`. Without the setting nothing changes. See `docs/deployment.md`.
+
 ## 0.28.1 - 2026-12-12
 
 - Fix: a job made through the API without `margin_mm` was refused ("Positioning marks need a margin of at least 4.5 mm"):

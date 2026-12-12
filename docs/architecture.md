@@ -31,7 +31,9 @@ architecture principle that is kept everywhere.
    and a limit for parallel requests (`503` with `Retry-After` when busy). Only `jobs` offers the asynchronous
    pattern to the browser (`202`-like: the job is created, its state is polled).
 6. **Only the gateway is reachable from outside.** All services sit in an internal network without access to the
-   internet. The gateway terminates TLS, limits request sizes, and routes to `frontend` and `jobs`.
+   internet. The gateway terminates TLS, limits request sizes, and routes to `frontend` and `jobs`. One exception
+   (since 0.29.0): `printer` is also on the network `lan`, to send `.pm3` files to the USB stick simulator at the
+   printer, and only to the address of the `.env`; it publishes no port and keeps no state.
 7. Services live in a **monorepo** (`services/<name>/`) with separate build, tests and CI per service. A change to a
    contract needs the matching change in every service that uses it and is checked in CI.
 
@@ -58,6 +60,7 @@ Browser ─▶ gateway (Caddy: TLS, size limits, routing)
 | `panel` | place boards (with counts) on the blank | packing rules | none |
 | `exposure` | rasterize copper, build the mask, write `.pm3` | printer profiles, `.pm3` writer | none |
 | `mill` | drill and outline G-code | tool library, mill profiles | none |
+| `printer` | send `.pm3` files to the USB stick simulator at the printer (optional, the only service in the home network) | address of the simulator (`.env`) | none |
 
 `jobs` is the only orchestrator. The processing services never call each other; `jobs` passes results from one to
 the next. This keeps the dependencies a star instead of a web. `jobs` calls `ingest` while the upload is received, so
@@ -99,6 +102,8 @@ Endpoints (the OpenAPI files are authoritative):
 | `mill` | `POST /v1/programs` | packages, layout, settings in; ZIP with one `.nc` per tool, with two or more tools also `all_programs.nc` (all programs one after the other, a pause at the tool change position before every tool), `preview.svg`, `programs.json` (with the estimated run time of every program) out |
 | `jobs` | `POST /v1/jobs`, `GET /v1/jobs`, `GET /v1/jobs/{id}`, `DELETE /v1/jobs/{id}`, `GET /v1/jobs/{id}/files/{name}`, `GET /v1/me`, `GET /v1/profiles`, `GET /v1/tools` | what the browser uses (behind `/api` at the gateway), all with a login |
 | `jobs` | `POST /v1/boards`, `POST /v1/layouts` | previews for the editor: board info from `ingest`, placement from `panel`; nothing is stored, limited per account |
+| `printer` | `GET /v1/status`, `PUT /v1/files/{name}` | whether a USB stick simulator is set up and answers; send a `.pm3` file to it |
+| `jobs` | `GET /v1/printer`, `POST /v1/jobs/{id}/printer`, `POST /v1/exposure-series/printer` | the same for the browser: the exposure file of a job or of an exposure series to the printer |
 | `jobs` | `POST /v1/exposure-series` | the `.pm3` of a test exposure from `exposure` (panel id instead of a size); nothing is stored, limited like the previews |
 
 ### Consequences

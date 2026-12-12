@@ -279,5 +279,13 @@
   "series.err_order": "The longest time must be longer than the shortest.",
   "series.err_span": "{steps} steps need at least {need} seconds between the shortest and the longest time.",
   "series.err_width": "{steps} strips are {width} mm wide on this panel, the pattern needs 14 mm. Use at most {most} steps.",
-  "series.err_layers": "These times need {layers} layers of {unit} s (at most {max}): the printer exposes every layer for the same time. Choose rounder values, for example times and a range that are multiples of 5 or 10 seconds."
+  "series.err_layers": "These times need {layers} layers of {unit} s (at most {max}): the printer exposes every layer for the same time. Choose rounder values, for example times and a range that are multiples of 5 or 10 seconds.",
+  "job.printer_send": "Send to the printer",
+  "job.printer_sending": "Sending to the USB stick at the printer ...",
+  "job.printer_sent": "Sent as {name}. The USB stick at the printer shows it in a few seconds.",
+  "job.printer_sent_busy": "Sent as {name}. The printer is printing; the file reaches its USB stick when the print is done.",
+  "job.printer_failed": "Not sent: {message}",
+  "job.printer_unreachable": "The USB stick at the printer does not answer at the moment.",
+  "series.to_printer": "Send to the printer",
+  "series.printer_sending": "Creating the file and sending it to the printer ..."
 }

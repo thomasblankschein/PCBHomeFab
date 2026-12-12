@@ -2,6 +2,7 @@
 #
 #   gateway  -> frontend (static pages)        reachable from outside: only the gateway
 #            -> jobs (/api/...)  -> ingest, panel, exposure, mill
+#                                -> printer -> USB stick simulator at the printer (home network, optional)
 #            -> keycloak (/auth/...) -> keycloak-db      the login (OpenID Connect); jobs only checks its tokens
 #
 # Start:   cp .env.example .env   (set the passwords and PCBHOMEFAB_PUBLIC_URL), then   docker compose up -d --build
@@ -98,6 +99,7 @@ services:
       PANEL_URL: http://panel:8000
       EXPOSURE_URL: http://exposure:8000
       MILL_URL: http://mill:8000
+      PRINTER_URL: http://printer:8000
       # who may call: access tokens of this realm (the issuer is the public address the browser logged in at)
       OIDC_ISSUER: ${PCBHOMEFAB_PUBLIC_URL:?Set PCBHOMEFAB_PUBLIC_URL in .env}/auth/realms/pcbhomefab
       OIDC_JWKS_URL: http://keycloak:8080/auth/realms/pcbhomefab/protocol/openid-connect/certs
@@ -232,11 +234,28 @@ services:
       # Only for an own tool library, e.g. /data/tools.toml. Nothing else of the system touches this volume.
       - mill_data:/data:ro
 
+  # Sends .pm3 files to a USB stick simulator at the printer (github.com/thomasblankschein/usb-stick-simulator). The only
+  # service that reaches the home network, and only the address of the .env. Without it the buttons are hidden.
+  printer:
+    <<: *service
+    image: pcbhomefab-printer:latest
+    build: ./services/printer
+    mem_limit: 128m
+    environment:
+      USBSTICK_URL: ${PCBHOMEFAB_USBSTICK_URL:-}
+      USBSTICK_USER: ${PCBHOMEFAB_USBSTICK_USER:-}
+      USBSTICK_PASSWORD: ${PCBHOMEFAB_USBSTICK_PASSWORD:-}
+    networks:
+      - internal
+      - lan
+
 networks:
   edge: {}
   # No access to the internet and to the host: the services can only talk to each other.
   internal:
     internal: true
+  # The home network, for the printer service only (not published, no ports).
+  lan: {}
 
 volumes:
   jobs_data:

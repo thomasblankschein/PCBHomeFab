@@ -1,6 +1,6 @@
 // The exposure series page: times and steps in, the plan of the strips and exposures shown, the .pm3 file out.
 
-import { exposureSeriesBlob, getPanels, getProfiles } from "./api.js";
+import { exposureSeriesBlob, getPanels, getPrinter, getProfiles, seriesToPrinter } from "./api.js";
 import { fill, h } from "./dom.js";
 import { initI18n, onLanguageChange, t } from "./i18n.js";
 import { MARGIN_MM, planSeries, stripLeft } from "./series.js";
@@ -15,7 +15,8 @@ const planError = document.getElementById("plan-error");
 const planBox = document.getElementById("plan");
 const strips = document.getElementById("strips");
 
-const state = { profiles: null, panels: [], creating: false, message: null };
+const state = { profiles: null, panels: [], printer: null, creating: false, message: null };
+const toPrinter = document.getElementById("to-printer");
 
 const field = (name) => form.elements.namedItem(name);
 const value = (name) => (field(name).type === "checkbox" ? field(name).checked : field(name).value);
@@ -87,6 +88,8 @@ function render() {
   planError.textContent = failed ? t(result.error.key, result.error.params) : "";
   planBox.hidden = failed;
   create.disabled = failed || state.creating;
+  toPrinter.hidden = !state.printer?.configured;
+  toPrinter.disabled = failed || state.creating;
   stateLine.textContent = state.message ? t(state.message.key, state.message.params) : "";
   stateLine.className = `state ${state.message?.kind ?? ""}`.trim();
   if (failed) return;
@@ -120,9 +123,7 @@ function save(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-async function createFile(event) {
-  event.preventDefault();
-  if (plan().error || state.creating) return;
+function seriesRequest() {
   const printer = currentPrinter();
   const request = {
     panel: value("panel"),
@@ -135,6 +136,13 @@ async function createFile(event) {
   if (number("frame_left_mm") !== printer.frame_left_mm) request.frame_left_mm = number("frame_left_mm");
   if (number("frame_bottom_mm") !== printer.frame_bottom_mm) request.frame_bottom_mm = number("frame_bottom_mm");
   if (value("mirror_x") !== printer.mirror_x) request.mirror_x = value("mirror_x");
+  return request;
+}
+
+async function createFile(event) {
+  event.preventDefault();
+  if (plan().error || state.creating) return;
+  const request = seriesRequest();
   state.creating = true;
   state.message = { key: "series.creating", params: {} };
   render();
@@ -144,6 +152,23 @@ async function createFile(event) {
     state.message = { key: "series.created", params: { name }, kind: "ok" };
   } catch (error) {
     state.message = { key: "series.failed", params: { message: error.message }, kind: "error" };
+  } finally {
+    state.creating = false;
+    render();
+  }
+}
+
+async function sendToPrinter() {
+  if (plan().error || state.creating) return;
+  state.creating = true;
+  state.message = { key: "series.printer_sending", params: {} };
+  render();
+  try {
+    const sent = await seriesToPrinter(seriesRequest());
+    const key = state.printer.printer_busy ? "job.printer_sent_busy" : "job.printer_sent";
+    state.message = { key, params: { name: sent.name }, kind: "ok" };
+  } catch (error) {
+    state.message = { key: "job.printer_failed", params: { message: error.message }, kind: "error" };
   } finally {
     state.creating = false;
     render();
@@ -167,6 +192,12 @@ try {
     render();
   });
   form.addEventListener("submit", createFile);
+  toPrinter.addEventListener("click", sendToPrinter);
+  try {
+    state.printer = await getPrinter();
+  } catch {
+    state.printer = null; // no button; the file can still be saved
+  }
   document.getElementById("series").hidden = false;
   render();
 } catch (error) {

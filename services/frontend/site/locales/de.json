@@ -279,5 +279,13 @@
   "series.err_order": "Die längste Zeit muss länger als die kürzeste sein.",
   "series.err_span": "{steps} Stufen brauchen mindestens {need} Sekunden zwischen der kürzesten und der längsten Zeit.",
   "series.err_width": "{steps} Streifen sind auf diesem Nutzen {width} mm breit, das Muster braucht 14 mm. Nimm höchstens {most} Stufen.",
-  "series.err_layers": "Diese Zeiten brauchen {layers} Schichten zu {unit} s (höchstens {max}): Der Drucker belichtet jede Schicht gleich lang. Wähle glattere Werte, zum Beispiel Zeiten und einen Abstand in Vielfachen von 5 oder 10 Sekunden."
+  "series.err_layers": "Diese Zeiten brauchen {layers} Schichten zu {unit} s (höchstens {max}): Der Drucker belichtet jede Schicht gleich lang. Wähle glattere Werte, zum Beispiel Zeiten und einen Abstand in Vielfachen von 5 oder 10 Sekunden.",
+  "job.printer_send": "An den Drucker senden",
+  "job.printer_sending": "Wird an den USB-Stick am Drucker gesendet ...",
+  "job.printer_sent": "Gesendet als {name}. Der USB-Stick am Drucker zeigt sie in wenigen Sekunden an.",
+  "job.printer_sent_busy": "Gesendet als {name}. Der Drucker druckt gerade; die Datei kommt auf seinen USB-Stick, wenn der Druck fertig ist.",
+  "job.printer_failed": "Nicht gesendet: {message}",
+  "job.printer_unreachable": "Der USB-Stick am Drucker antwortet gerade nicht.",
+  "series.to_printer": "An den Drucker senden",
+  "series.printer_sending": "Datei wird erstellt und an den Drucker gesendet ..."
 }

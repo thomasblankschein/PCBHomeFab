@@ -172,6 +172,11 @@ html:not([data-ready]) main {
   color: var(--error);
 }
 
+/* sending a .pm3 file to the USB stick at the printer */
+.printer-send .ok {
+  color: var(--ok);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

@@ -31,7 +31,7 @@ They are the reference for behaviour until the port is finished.
 - Stack: FastAPI, jobs queued in SQLite inside `jobs` (no broker, worker threads claim jobs atomically), every
   request to a processing service runs in its own process with a time limit, small SPA frontend later, Docker Compose.
 - **Architecture (ADR-001, 2026-10-26, see `docs/architecture.md` and `docs/migration.md`):** independent services
-  (`gateway`, `frontend`, `jobs`, `ingest`, `panel`, `exposure`, `mill`) that talk only through REST, **no shared
+  (`gateway`, `frontend`, `jobs`, `ingest`, `panel`, `exposure`, `mill`, since 0.29.0 `printer`) that talk only through REST, **no shared
   code** between services, contracts in `contracts/`, only `jobs` holds state, calls between services are
   synchronous. The CLI and the importable library `pcbhomefab` are gone. Migration done on 2026-10-26, tag
   `pre-services` is the last commit of the single-package code. Keep it that way: `scripts/check_boundaries.py`
@@ -71,7 +71,7 @@ They are the reference for behaviour until the port is finished.
   test (pixel comparison, drill list, G-code bounds, `.pm3` round trip). Test data lives next to the service tests and
   must be small. `tests/e2e` compares a running stack with `tests/golden`.
 - A change of an API or a JSON format starts in `contracts/` (see `contracts/README.md`). `services/*/src/*/common.py`
-  are identical copies on purpose; change all five or none.
+  are identical copies on purpose; change all six or none.
 - Commits: author Thomas Blankschein using the GitHub noreply address (public repo), messages in English,
   imperative mood, short first line.
 - Release: add the version to `CHANGELOG.md` and `services/frontend/site/version.json` (shown in the footer; a test keeps
@@ -81,7 +81,7 @@ They are the reference for behaviour until the port is finished.
 ## State (2026-11-04, release 0.27.0)
 
 Milestones 1 to 5 and 8 are done, 6 nearly (monitoring open), 7 in part (exposure series and manual done, a test pattern for
-the frame offsets and the zero point of the mill is open). The system runs as nine containers (`docker-compose.yaml`: gateway,
+the frame offsets and the zero point of the mill is open). The system runs as ten containers (`docker-compose.yaml`: gateway, printer,
 frontend, jobs, ingest, panel, exposure, mill, keycloak, keycloak-db). Gerber ZIP or `.kicad_pcb` in; mask PNG, `.pm3` (native
 writer), G-code per tool, mill preview, 3D simulation, PDF job description and ZIP archive out; the outputs equal the golden
 outputs of the old single-package code (`tests/e2e`). 288 service tests are green (ingest 47, panel 14, exposure 65, mill 65,
@@ -113,6 +113,7 @@ services/
   panel/          packing of boards on the panel
   exposure/       raster, mask, .pm3 writer, printer profiles
   mill/           G-code, tool library (data/tools.toml), mill profiles
+  printer/        sends .pm3 files to the USB stick simulator at the printer (optional, network lan)
   keycloak/       the login: Keycloak image and the realm pcbhomefab (ADR-002)
 tests/            e2e (golden test against a running stack), golden (hashes), data (two real boards)
 scripts/          check_service.sh, check_contracts.py, check_boundaries.py, smoke_test.sh, create_user.sh, make_golden.py
@@ -181,6 +182,17 @@ docker-compose.yaml
   `pm3.build_pm3_sequence` writes a copy of the image data for every layer (sharing data between layers is untested).
 - The pattern is drawn as seen from the copper side and mirrored for the display (like a B.Cu mask); strip 1 is on the left
   seen from the copper side. Strips need 14 mm (`MIN_STRIP_MM`), so at most 10 on 160 mm.
+
+## Sending to the printer (since 0.29.0)
+- The maintainer's [USB stick simulator](https://github.com/thomasblankschein/usb-stick-simulator) (Raspberry Pi Zero 2 W as USB
+  stick of the Photon M3, `http://usb-stick-photon-m3/`, no login) takes files with `PUT /api/files/{name}` (raw body) and puts
+  them on the stick after `applyDelay` (10 s) and only when the printer has not read for `idleSeconds` (60 s); `GET /api/status`.
+- Service `printer` (`services/printer/`, the sixth copy of `common.py`): `GET /v1/status`, `PUT /v1/files/{name}`; the address
+  comes only from `PCBHOMEFAB_USBSTICK_URL` (no SSRF). It is the only service on the network `lan` (decided with the maintainer
+  against a browser upload, which would need CORS in the simulator, and against giving `jobs` network access);
+  `check_boundaries.py` enforces that. Errors `printer.not_configured` (503), `printer.unreachable` (502), `printer.refused`.
+- `jobs`: `GET /v1/printer`, `POST /v1/jobs/{id}/printer` (name `<boards>-<id6>.pm3`), `POST /v1/exposure-series/printer`; the
+  job page and the exposure series show "Send to the printer" only when `configured`.
 
 ## Exposure mask
 - The mask has no frame around the display (an earlier version drew an exposed border of 1 mm so that Photon Workshop could

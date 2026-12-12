@@ -1,0 +1,45 @@
+name: CI printer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "services/printer/**"
+      - "contracts/**"
+      - ".github/workflows/ci-printer.yml"
+  pull_request:
+    paths:
+      - "services/printer/**"
+      - "contracts/**"
+      - ".github/workflows/ci-printer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: services/printer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: services/printer/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: pytest
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t pcbhomefab-printer services/printer

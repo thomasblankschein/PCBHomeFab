@@ -854,3 +854,51 @@ def test_exposure_series_errors(client: TestClient, downstream: Downstream) -> N
         200, content=make_zip({"other.txt": "x"}), headers={"content-type": "application/zip"}
     )
     _problem(client.post("/v1/exposure-series", json=body), 503, "jobs.upstream_unavailable")
+
+
+def test_printer_status_and_a_missing_printer_service(client: TestClient, downstream: Downstream) -> None:
+    status = client.get("/v1/printer").json()
+    validate("printer-status", status)
+    assert status["configured"] and status["reachable"]
+    downstream.override["printer"] = lambda _r: httpx.Response(500, text="down")
+    assert client.get("/v1/printer").json()["configured"] is False
+
+
+def test_job_goes_to_the_printer(client: TestClient, services: Services, downstream: Downstream) -> None:
+    job = _post(client, ("base.zip", ZIP), ("node.zip", ZIP), counts=["1", "2"]).json()
+    _problem(client.post(f"/v1/jobs/{job['id']}/printer"), 404, "jobs.not_found")  # not done yet
+    process_next(JobStore(services.settings), services)
+    response = client.post(f"/v1/jobs/{job['id']}/printer")
+    assert response.status_code == 200
+    validate("printer-file", response.json())
+    name = f"base_node-{job['id'][:6]}.pm3"
+    assert response.json()["name"] == name
+    pm3 = client.get(f"/v1/jobs/{job['id']}/files/exposure.pm3").content
+    assert downstream.printed == [(name, pm3)]
+    _problem(client.post("/v1/jobs/unknownunknownunknown12/printer"), 404, "jobs.not_found")
+
+
+def test_job_without_exposure_cannot_go_to_the_printer(client: TestClient, services: Services) -> None:
+    job = _post(client, ("a.zip", ZIP), exposure="false").json()
+    process_next(JobStore(services.settings), services)
+    _problem(client.post(f"/v1/jobs/{job['id']}/printer"), 404, "jobs.not_found")
+
+
+def test_exposure_series_goes_to_the_printer(client: TestClient, downstream: Downstream) -> None:
+    body = {"panel": "160x100", "shortest_s": 60, "longest_s": 180, "steps": 5}
+    response = client.post("/v1/exposure-series/printer", json=body)
+    assert response.status_code == 200
+    assert response.json()["name"] == "exposure-series-60-180s-5.pm3"
+    assert downstream.printed[0][1].startswith(b"ANYCUBIC")
+    _problem(client.post("/v1/exposure-series/printer", json={**body, "longest_s": 60}), 422, "exposure.invalid_series")
+
+
+def test_printer_errors_are_passed_on(client: TestClient, downstream: Downstream) -> None:
+    body = {"panel": "160x100", "shortest_s": 60, "longest_s": 180, "steps": 5}
+    for status, code in ((503, "printer.not_configured"), (502, "printer.unreachable"), (422, "printer.refused")):
+        downstream.override["printer"] = lambda _r, s=status, c=code: problem(s, c, "message for the user")
+        response = client.post("/v1/exposure-series/printer", json=body)
+        _problem(response, status, code)
+        assert response.json()["detail"] == "message for the user"
+    downstream.override["printer"] = lambda _r: httpx.Response(500, text="boom")
+    _problem(client.post("/v1/exposure-series/printer", json=body), 503, "jobs.upstream_unavailable")

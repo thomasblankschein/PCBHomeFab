@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "printer-file.schema.json",
+  "title": "File sent to the printer",
+  "type": "object",
+  "required": ["name", "size"],
+  "properties": {
+    "name": {"type": "string", "description": "Name under which the USB stick simulator stored the file (it may clean it up for FAT)."},
+    "size": {"type": "integer", "minimum": 0, "description": "Bytes."}
+  },
+  "additionalProperties": false
+}

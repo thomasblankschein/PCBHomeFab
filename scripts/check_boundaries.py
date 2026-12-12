@@ -2,7 +2,8 @@
 
 - No service imports or refers to the code of another service.
 - No Dockerfile copies files from outside its own folder.
-- Only the gateway publishes ports, only the gateway is on the outside network.
+- Only the gateway publishes ports, only the gateway is on the outside network, only the printer service on the home
+  network (`lan`, for the USB stick simulator at the printer).
 - No volume is used by more than one service, no bind mounts.
 - The copies of ``common.py`` in the Python services are identical (they are copies on purpose, not shared code).
 
@@ -17,7 +18,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVICES = ROOT / "services"
-PYTHON_SERVICES = ["ingest", "panel", "exposure", "mill", "jobs"]
+PYTHON_SERVICES = ["ingest", "panel", "exposure", "mill", "jobs", "printer"]
 
 
 def check_code() -> list[str]:
@@ -67,6 +68,9 @@ def check_compose() -> list[str]:
             problems.append(f"docker-compose.yaml: service '{name}' publishes ports, only the gateway may")
         if name != "gateway" and "edge" in (service.get("networks") or []):
             problems.append(f"docker-compose.yaml: service '{name}' is on the outside network")
+        # the printer service alone reaches the home network (the USB stick simulator at the printer)
+        if name != "printer" and "lan" in (service.get("networks") or []):
+            problems.append(f"docker-compose.yaml: service '{name}' is on the home network, only the printer service may")
         for volume in service.get("volumes") or []:
             source = volume.split(":")[0]
             if source.startswith((".", "/", "~")):

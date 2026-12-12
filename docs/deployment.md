@@ -1,6 +1,6 @@
 # Deployment
 
-PCBHomeFab runs as nine containers from one `docker-compose.yaml`:
+PCBHomeFab runs as ten containers from one `docker-compose.yaml`:
 
 | Service | Task | Reachable from |
 |---|---|---|
@@ -10,6 +10,7 @@ PCBHomeFab runs as nine containers from one `docker-compose.yaml`:
 | `frontend` | static pages | `gateway` |
 | `jobs` | uploads, job state, workflow, downloads; checks the access tokens; the only one of our own services with state | `gateway` |
 | `ingest` | Gerber ZIP to canonical board package | `jobs` |
+| `printer` | sends `.pm3` files to the USB stick simulator at the printer (optional); the only service that reaches the home network (network `lan`, no ports) | `jobs` |
 | `panel` | places boards on the blank | `jobs` |
 | `exposure` | exposure mask and `.pm3` | `jobs` |
 | `mill` | G-code, tool library | `jobs` |
@@ -162,6 +163,34 @@ docker compose up -d mill
 
 The file is read for each request, so later edits apply to the next job without a restart. `GET /api/v1/tools`
 shows the library in use.
+
+## Sending files to the printer (USB stick simulator)
+
+The [USB stick simulator](https://github.com/thomasblankschein/usb-stick-simulator) is a Raspberry Pi Zero 2 W at the
+USB port of the printer that acts as its USB stick and takes files over the network. With its address in the `.env` the
+job page and the exposure series get a button "Send to the printer":
+
+```bash
+# in .env
+PCBHOMEFAB_USBSTICK_URL=http://usb-stick-photon-m3
+# only if the simulator asks for a login (HTTP Basic):
+# PCBHOMEFAB_USBSTICK_USER=...
+# PCBHOMEFAB_USBSTICK_PASSWORD=...
+docker compose up -d printer jobs
+```
+
+- The service `printer` sends the file with `PUT /api/files/<name>` to that address and nowhere else; the address comes
+  from the `.env`, never from a request. It is the only service on the network `lan`, which reaches the home network;
+  `jobs` and the others stay in the internal network.
+- The file of a job is named after its boards and the job (`basisplatine_fuehlerknoten-AbC123.pm3`), the file of an
+  exposure series like its download (`exposure-series-60-180s-5.pm3`). A file of the same name is replaced.
+- The simulator puts new files on the stick a few seconds later (`USBSTICK_APPLY_DELAY`), and only when the printer has
+  not read from the stick for a while (`USBSTICK_IDLE_SECONDS`): a running print is not interrupted. The page says so
+  when the printer is busy.
+- PCBHomeFab must run in the network of the printer (homelab). The container resolves the name through the DNS of the
+  Docker host; if it cannot, give the IP address (`http://192.168.2.x`).
+- `GET /api/v1/printer` shows whether a simulator is set up and answers. Without `PCBHOMEFAB_USBSTICK_URL` the buttons
+  are hidden and the service does nothing.
 
 ## Homelab on Proxmox
 

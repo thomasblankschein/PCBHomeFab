@@ -81,6 +81,7 @@ class Downstream:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, str | None]] = []
         self.override: dict[str, Callable[[httpx.Request], httpx.Response]] = {}
+        self.printed: list[tuple[str, bytes]] = []
 
     def client(self) -> httpx.Client:
         return httpx.Client(transport=httpx.MockTransport(self.handle), timeout=5)
@@ -150,6 +151,15 @@ class Downstream:
         available["copper"] = ("copper.png", b"copper")
         package = make_zip(dict(available[o] for o in settings.get("outputs", ["mask", "preview", "pm3"])))
         return httpx.Response(200, content=package, headers={"content-type": "application/zip"})
+
+    def _printer(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/status":
+            body = {"configured": True, "reachable": True, "printer_busy": False, "phase": "idle", "apply_in_s": None}
+            return httpx.Response(200, json=body)
+        self.printed.append((request.url.path.removeprefix("/v1/files/"), request.read()))
+        return httpx.Response(
+            201, json={"name": request.url.path.removeprefix("/v1/files/"), "size": len(request.content)}
+        )
 
     def _mill(self, request: httpx.Request) -> httpx.Response:
         package = make_zip(

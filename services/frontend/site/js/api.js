@@ -90,3 +90,18 @@ export async function exposureSeriesBlob(request_) {
   });
   return response.blob();
 }
+
+/** Whether .pm3 files can be sent to the USB stick (simulator) at the printer. */
+export const getPrinter = () => json("/printer");
+
+/** Send the exposure file of a job to the USB stick at the printer. */
+export const jobToPrinter = (jobId) => json(`${jobPath(jobId)}/printer`, { method: "POST" });
+
+/** Make the file of an exposure series and send it to the USB stick at the printer. */
+export function seriesToPrinter(request_) {
+  return json("/exposure-series/printer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request_),
+  });
+}

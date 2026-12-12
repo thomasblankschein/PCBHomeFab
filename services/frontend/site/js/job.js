@@ -1,4 +1,4 @@
-import { ApiError, archiveBlob, fileBlob, getJob, reportBlob } from "./api.js";
+import { ApiError, archiveBlob, fileBlob, getJob, getPrinter, jobToPrinter, reportBlob } from "./api.js";
 import { fill, h } from "./dom.js";
 import { formatSize, mm, programTitle } from "./format.js";
 import { currentLanguage, initI18n, onLanguageChange, t } from "./i18n.js";
@@ -11,6 +11,8 @@ const result = document.getElementById("result");
 // What the page shows now, kept so that it can be drawn again when the language changes.
 let shownState = { key: "job.loading", params: {}, kind: "" };
 let shownJob = null;
+// Whether a USB stick simulator is set up at the printer (GET /printer); without it there is no button to send to it.
+let printer = null;
 
 function setState(key, params = {}, kind = "") {
   shownState = { key, params, kind };
@@ -201,6 +203,28 @@ function simulationPanel(job, programs) {
   return details;
 }
 
+/** The button that sends the exposure file to the USB stick (simulator) at the printer, with its result. */
+function printerControl(job) {
+  const message = h("span", { class: "muted", role: "status" }, printer.reachable ? "" : t("job.printer_unreachable"));
+  const button = h("button", { type: "button", class: "primary" }, t("job.printer_send"));
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    message.className = "muted";
+    message.textContent = t("job.printer_sending");
+    try {
+      const sent = await jobToPrinter(job.id);
+      message.className = "ok";
+      message.textContent = t(printer.printer_busy ? "job.printer_sent_busy" : "job.printer_sent", { name: sent.name });
+    } catch (error) {
+      message.className = "error";
+      message.textContent = t("job.printer_failed", { message: error.message });
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return h("p", { class: "printer-send" }, button, " ", message);
+}
+
 function showDone(job) {
   setState("job.done", {}, "ok");
   const files = new Map(job.files.map((f) => [f.name, f]));
@@ -228,6 +252,7 @@ function showDone(job) {
           download(job, files.get("exposure.pm3"), "exposure.pm3", t("job.pm3_note")),
           files.has("mask.png") ? download(job, files.get("mask.png"), "mask.png", t("job.mask_png_note")) : null,
         ),
+        printer?.configured ? printerControl(job) : null,
       ),
     );
   }
@@ -331,4 +356,9 @@ onLanguageChange(() => {
   if (shownJob) show(shownJob);
 });
 setState("job.loading");
+try {
+  printer = await getPrinter();
+} catch {
+  printer = null; // no button; the downloads still work
+}
 poll();

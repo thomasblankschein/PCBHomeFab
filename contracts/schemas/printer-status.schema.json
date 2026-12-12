@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "printer-status.schema.json",
+  "title": "Printer status",
+  "description": "Whether slice files can be sent to the printer: the USB stick simulator (a Raspberry Pi that acts as the USB stick of the printer) configured in PCBHOMEFAB_USBSTICK_URL.",
+  "type": "object",
+  "required": ["configured", "reachable", "printer_busy", "phase", "apply_in_s"],
+  "properties": {
+    "configured": {"type": "boolean", "description": "An address of a USB stick simulator is set."},
+    "reachable": {"type": "boolean", "description": "It answered the last question."},
+    "printer_busy": {"type": ["boolean", "null"], "description": "The printer reads from the stick (prints); a new file only reaches the stick when it is done. null = unknown."},
+    "phase": {"type": ["string", "null"], "description": "Phase of the simulator (idle, pending, manual, building, waiting, swapping, error)."},
+    "apply_in_s": {"type": ["number", "null"], "description": "Seconds until the simulator puts new files on the stick."}
+  },
+  "additionalProperties": false
+}

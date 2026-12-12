@@ -1,0 +1,68 @@
+openapi: 3.1.0
+info:
+  title: PCBHomeFab printer
+  version: 1.0.0
+  description: >
+    Hands slice files to the resin printer through a USB stick simulator in the home network
+    (https://github.com/thomasblankschein/usb-stick-simulator): a Raspberry Pi at the USB port of the printer that
+    acts as its USB stick and takes files over HTTP (PUT /api/files/{name}). The address is set by the administrator
+    (PCBHOMEFAB_USBSTICK_URL), never by a request. This is the only service that reaches the home network. No state.
+paths:
+  /healthz:
+    get:
+      operationId: health
+      responses:
+        "200":
+          description: The service is running.
+  /v1/status:
+    get:
+      operationId: getStatus
+      description: Whether a simulator is configured and answers, and whether the printer is printing.
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema:
+                $ref: schemas/printer-status.schema.json
+  /v1/files/{name}:
+    put:
+      operationId: sendFile
+      description: >
+        Stores the file on the USB stick simulator. It puts the new files on the stick a few seconds later, and only
+        when the printer is not reading from it (a print is not interrupted).
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string, pattern: "^[A-Za-z0-9._()+-][A-Za-z0-9 ._()+-]{0,95}\\.pm3$"}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: schemas/printer-file.schema.json
+        "413":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "502":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+components:
+  responses:
+    Problem:
+      description: Error, codes in errors.md.
+      content:
+        application/problem+json:
+          schema:
+            $ref: schemas/problem.schema.json

@@ -19,6 +19,7 @@ updates:
       - /services/panel
       - /services/exposure
       - /services/mill
+      - /services/printer
     schedule:
       interval: monthly
     groups:

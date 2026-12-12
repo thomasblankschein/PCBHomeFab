@@ -169,6 +169,75 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
+  /v1/exposure-series/printer:
+    post:
+      operationId: sendExposureSeriesToPrinter
+      description: >
+        Makes the slice file of a test exposure like POST /v1/exposure-series and sends it to the USB stick of the
+        printer (the printer service). Nothing is stored. Limited like the previews.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: schemas/series-request.schema.json
+      responses:
+        "200":
+          description: The file is on the USB stick simulator; it reaches the stick a few seconds later, after a print.
+          content:
+            application/json:
+              schema:
+                $ref: schemas/printer-file.schema.json
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "502":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /v1/printer:
+    get:
+      operationId: getPrinterStatus
+      description: Whether .pm3 files can be sent to the printer; the pages show the buttons only when `configured`.
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema:
+                $ref: schemas/printer-status.schema.json
+        "401":
+          $ref: "#/components/responses/Problem"
+  /v1/jobs/{job_id}/printer:
+    post:
+      operationId: sendJobToPrinter
+      description: >
+        Sends the exposure file (`exposure.pm3`) of a finished job to the USB stick of the printer, named after the
+        boards and the job (`<boards>-<id>.pm3`). Limited like the previews.
+      parameters:
+        - {name: job_id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: The file is on the USB stick simulator; it reaches the stick a few seconds later, after a print.
+          content:
+            application/json:
+              schema:
+                $ref: schemas/printer-file.schema.json
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "429":
+          $ref: "#/components/responses/Problem"
+        "502":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
   /v1/jobs:
     get:
       operationId: listJobs

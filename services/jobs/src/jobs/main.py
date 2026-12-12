@@ -33,7 +33,7 @@ from .config import Settings
 from .marks import MIN_MARGIN_MM, MIN_PANEL_MM, alignment_marks
 from .panels import PanelSize, load_panels
 from .report import build_report
-from .services import Services, Unavailable, UserError
+from .services import PrinterError, Services, Unavailable, UserError
 from .store import DONE, JobRecord, JobStore
 from .worker import worker_loop
 
@@ -314,10 +314,8 @@ def create_app(
         except Unavailable as exc:
             raise _unavailable() from exc
 
-    @app.post("/v1/exposure-series")
-    def exposure_series(user: CurrentUser, body: SeriesRequest) -> Response:
-        """The slice file of a test exposure with strips of different times. Asks exposure, stores nothing."""
-        check_preview_rate(user)
+    def series_file(body: SeriesRequest) -> tuple[str, bytes]:
+        """Name and content of the slice file of a test exposure, made by exposure."""
         panel = find_panel(body.panel)
         request: dict[str, Any] = {
             "printer": body.printer,
@@ -335,12 +333,37 @@ def create_app(
             raise Problem(422, exc.code, exc.message) from exc
         except Unavailable as exc:
             raise _unavailable() from exc
-        filename = f"exposure-series-{body.shortest_s}-{body.longest_s}s-{body.steps}.pm3"
+        return f"exposure-series-{body.shortest_s}-{body.longest_s}s-{body.steps}.pm3", data
+
+    def to_printer(name: str, data: bytes) -> dict[str, Any]:
+        try:
+            return services.send_to_printer(name, data, f"{secrets.token_hex(6)}-printer")
+        except PrinterError as exc:
+            raise Problem(exc.status, exc.code, exc.message) from exc
+        except Unavailable as exc:
+            raise _unavailable() from exc
+
+    @app.post("/v1/exposure-series")
+    def exposure_series(user: CurrentUser, body: SeriesRequest) -> Response:
+        """The slice file of a test exposure with strips of different times. Asks exposure, stores nothing."""
+        check_preview_rate(user)
+        filename, data = series_file(body)
         return Response(
             data,
             media_type="application/octet-stream",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
+
+    @app.post("/v1/exposure-series/printer")
+    def exposure_series_to_printer(user: CurrentUser, body: SeriesRequest) -> dict[str, Any]:
+        """The slice file of a test exposure, sent straight to the USB stick of the printer. Nothing is stored."""
+        check_preview_rate(user)
+        return to_printer(*series_file(body))
+
+    @app.get("/v1/printer")
+    def printer_status(user: CurrentUser) -> dict[str, Any]:
+        """Whether .pm3 files can be sent to the printer (a USB stick simulator is set up and answers)."""
+        return services.printer_status(f"{secrets.token_hex(6)}-printer")
 
     @app.post("/v1/jobs", status_code=201)
     async def post_job(
@@ -450,6 +473,17 @@ def create_app(
         if record is None:
             raise Problem(404, "jobs.not_found", "Job not found.")
         return record
+
+    @app.post("/v1/jobs/{job_id}/printer")
+    def job_to_printer(job_id: str, user: CurrentUser) -> dict[str, Any]:
+        """Send the exposure file of the job to the USB stick of the printer."""
+        record = _find(job_id, user)
+        if record.status != DONE or not any(f["name"] == "exposure.pm3" for f in record.files):
+            raise Problem(404, "jobs.not_found", "The job has no exposure file.")
+        check_preview_rate(user)
+        boards = "_".join(b["name"] for b in record.params.get("boards", []))[:60] or "pcbhomefab"
+        name = f"{boards}-{job_id[:6]}.pm3"
+        return to_printer(name, (store.job_dir(job_id) / "output" / "exposure.pm3").read_bytes())
 
     @app.get("/v1/me")
     async def me(user: CurrentUser) -> dict[str, str]:

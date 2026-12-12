@@ -152,7 +152,7 @@ The page shows the progress ("This page updates itself"). The job stays in "My j
 | Positioning marks | Where the marks are and how to use them. |
 | Rotation of the panel | Calculates the rotation for the control from the position of the second mark, see section 5. |
 | Drill assignment | Your choice for hole sizes without a drill of their own. |
-| Exposure | Picture of the mask and the downloads `exposure.pm3` and `mask.png`. |
+| Exposure | Picture of the mask, the downloads `exposure.pm3` and `mask.png` and, with a USB stick simulator, the button "Send to the printer". |
 | Drill and mill | Picture of the panel with outlines and holes (colour = diameter), one download per G-code program, all programs in one file (`all_programs.nc`, with two or more tools) and all single programs as ZIP. |
 | 3D simulation | See section 10. |
 | Job description | The PDF, see section 11. |
@@ -164,7 +164,8 @@ The mask is made for **positive photoresist**: **white = exposed = the copper is
 stays. Copper pours are kept automatically.
 
 1. Copy `exposure.pm3` to a USB stick and put it into the printer. The file is read by the printer directly, it is not
-   opened in Photon Workshop.
+   opened in Photon Workshop. With a USB stick simulator at the printer (see `docs/deployment.md`) the job page has the
+   button **Send to the printer** instead: the file appears on the printer a few seconds later, after a running print.
 2. Put the resist-coated panel on the display with the copper side **down**. The mask is the top view of B.Cu as it is
    (not mirrored); seen from the copper side the etched copper is its mirror image, so text on B.Cu reads correctly.
 3. Print (expose), then develop and etch as usual for your photoresist.
@@ -198,7 +199,7 @@ The page shows the strips, the exposures with their layers and the time the prin
 saves `exposure-series-<shortest>-<longest>s-<steps>.pm3`; nothing is stored on the server. Calibration (offsets,
 mirroring) is taken from the printer profile, change it in the folded part of the form if your values differ.
 
-1. Copy the file to the USB stick, lay a photoresist board of the panel size on the display with the copper side down and
+1. Copy the file to the USB stick (or press **Send to the printer**, with a USB stick simulator), lay a photoresist board of the panel size on the display with the copper side down and
    start the file. Do not move the board until the printer is finished.
 2. Develop and etch the board as usual.
 3. Seen from the copper side, strip 1 (longest time) is on the left; every strip shows its time. Choose the **shortest

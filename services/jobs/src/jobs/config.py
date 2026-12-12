@@ -19,6 +19,7 @@ class Settings:
     panel_url: str = "http://panel:8000"
     exposure_url: str = "http://exposure:8000"
     mill_url: str = "http://mill:8000"
+    printer_url: str = "http://printer:8000"
     #: Largest accepted Gerber ZIP in bytes.
     max_upload_bytes: int = 10 * 1024 * 1024
     #: Number of different boards (ZIP files) per job.
@@ -58,6 +59,7 @@ class Settings:
             panel_url=os.environ.get("PANEL_URL", cls.panel_url).rstrip("/"),
             exposure_url=os.environ.get("EXPOSURE_URL", cls.exposure_url).rstrip("/"),
             mill_url=os.environ.get("MILL_URL", cls.mill_url).rstrip("/"),
+            printer_url=os.environ.get("PRINTER_URL", cls.printer_url).rstrip("/"),
             max_upload_bytes=env_int("MAX_UPLOAD_MB", 10) * 1024 * 1024,
             max_files=env_int("MAX_FILES", 8),
             max_boards=env_int("MAX_BOARDS", 200),
