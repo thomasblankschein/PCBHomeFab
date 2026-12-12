@@ -125,6 +125,10 @@ docker-compose.yaml
 - The tool library is data: `services/mill/src/mill/data/tools.toml`, parsed by `tools.py`. The owner has drills 0.6–1.5 mm in
   0.1 mm steps and end mills 1 mm, 2 mm and 3 mm; holes larger than 1.5 mm are milled. Cutting values in the file are
   starting values, to be tuned on the real mill.
+- With two or more programs `mill` also writes `all_programs.nc` (`gcode.combine`, since 0.28.0): the programs joined as
+  they are (each starts at the tool change position with `M0`), only the `M30` of all but the last left out;
+  `programs.json` names it under `combined`. `jobs` stores it as `mill/all_programs.nc` (in `mill_gcode.zip` and the
+  archive like the others); the job page lists it apart and the 3D simulation leaves it out.
 - A hole size without a drill of its own (tolerance 0.02 mm) that is not larger than the largest drill is refused by `mill`
   (`mill.no_drill`) unless the job carries `drill_map` ({hole diameter: drill diameter}); the editor lists such sizes
   with a select box per size (default: the next larger drill), `jobs` stores the choice in `params.drill_map`.

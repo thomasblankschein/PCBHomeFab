@@ -107,6 +107,7 @@ def test_job_from_upload_to_download(client: TestClient, services: Services, dow
         "copper.png",
         "mill/1_drill_0.8mm.nc",
         "mill/2_mill_1.0mm.nc",
+        "mill/all_programs.nc",
         "mill_gcode.zip",
         "mill_preview.svg",
         "programs.json",
@@ -115,13 +116,16 @@ def test_job_from_upload_to_download(client: TestClient, services: Services, dow
     pm3 = client.get(f"/v1/jobs/{job['id']}/files/exposure.pm3")
     assert pm3.content == b"ANYCUBIC90.0"
     bundle = zipfile.ZipFile(io.BytesIO(client.get(f"/v1/jobs/{job['id']}/files/mill_gcode.zip").content))
-    assert sorted(bundle.namelist()) == ["1_drill_0.8mm.nc", "2_mill_1.0mm.nc"]
+    assert sorted(bundle.namelist()) == ["1_drill_0.8mm.nc", "2_mill_1.0mm.nc", "all_programs.nc"]
+    combined = client.get(f"/v1/jobs/{job['id']}/files/mill/all_programs.nc")
+    assert combined.status_code == 200 and combined.content.count(b"M0") == 2
     archive = client.get(f"/v1/jobs/{job['id']}/archive")
     assert archive.headers["content-type"] == "application/zip"
     assert archive.headers["content-disposition"] == f'attachment; filename="pcbhomefab-{job["id"][:8]}.zip"'
     assert sorted(zipfile.ZipFile(io.BytesIO(archive.content)).namelist()) == [
         "drill-mill/1_drill_0.8mm.nc",
         "drill-mill/2_mill_1.0mm.nc",
+        "drill-mill/all_programs.nc",
         "drill-mill/mill_preview.svg",
         "exposure/exposure.pm3",
         "exposure/mask.png",

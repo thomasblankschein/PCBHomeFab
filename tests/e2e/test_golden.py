@@ -87,8 +87,12 @@ def test_gcode_bundle_has_all_programs(client: httpx.Client, job: dict) -> None:
     bundle = zipfile.ZipFile(
         io.BytesIO(client.get(f"/api/v1/jobs/{job['id']}/files/mill_gcode.zip").content)
     )
-    expected = sorted(Path(n).name for n in GOLDEN["files"] if n.endswith(".nc"))
-    assert sorted(bundle.namelist()) == expected
+    single = sorted(Path(n).name for n in GOLDEN["files"] if n.endswith(".nc"))
+    # with two or more tools also all programs in one file (since 0.28.0), with one pause (M0) per tool
+    combined = ["all_programs.nc"] if len(single) > 1 else []
+    assert sorted(bundle.namelist()) == sorted(single + combined)
+    if combined:
+        assert bundle.read("all_programs.nc").decode().splitlines().count("M0") == len(single)
 
 
 def test_pages_are_served(client: httpx.Client, job: dict) -> None:

@@ -90,7 +90,9 @@ paths:
         "200":
           description: >
             ZIP with one `<n>_<kind>_<diameter>mm.nc` file per tool, `preview.svg` and `programs.json`
-            (schemas/programs.schema.json).
+            (schemas/programs.schema.json). With two or more tools also `all_programs.nc`: all programs one after
+            the other in one file; each part starts at the tool change position with the spindle off and waits (M0)
+            until the next tool is inserted and Z0 is set.
           content:
             application/zip:
               schema:

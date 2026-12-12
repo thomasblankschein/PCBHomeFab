@@ -137,7 +137,7 @@ class Services:
             files=_package_parts(packages),
             data={"layout": json.dumps(layout), "settings": json.dumps(settings)},
         )
-        allowed = re.compile(r"^(\d{1,3}_(drill|mill)_[0-9.]{1,8}mm\.nc|preview\.svg|programs\.json)$")
+        allowed = re.compile(r"^(\d{1,3}_(drill|mill)_[0-9.]{1,8}mm\.nc|all_programs\.nc|preview\.svg|programs\.json)$")
         return read_zip(response.content, lambda name: bool(allowed.match(name)))
 
     def get_json(self, url: str, request_id: str) -> dict[str, Any]:

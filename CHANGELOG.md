@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.28.0 - 2026-12-12
+
+- **New: all programs in one file.** With two or more tools a job also gets `all_programs.nc`: the drill and mill
+  programs one after the other. Before every tool the mill moves to the tool change position, switches the spindle off and
+  waits (`M0`) until the tool is inserted and Z0 is set; only the last program ends the run (`M30`). The file can be
+  downloaded on the job page like the single programs and is part of the ZIP of the programs and of the ZIP with all
+  files. `programs.json` names it with its estimated run time (`combined`).
+
 ## 0.27.2 - 2026-11-04
 
 - Keycloak 26.8 (before 26.4). It migrates its database by itself at the first start (tried with a database and an account

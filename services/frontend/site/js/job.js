@@ -204,7 +204,9 @@ function simulationPanel(job, programs) {
 function showDone(job) {
   setState("job.done", {}, "ok");
   const files = new Map(job.files.map((f) => [f.name, f]));
-  const programs = job.files.filter((f) => /^mill\/.+\.nc$/.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  // one program per tool (also drawn by the 3D simulation) and, with two or more tools, all of them in one file
+  const programs = job.files.filter((f) => /^mill\/\d+_.+\.nc$/.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  const combined = files.get("mill/all_programs.nc");
   const sections = [summaryOf(job)];
 
   if (files.has("exposure.pm3")) {
@@ -247,6 +249,7 @@ function showDone(job) {
           "ul",
           { class: "files" },
           programs.map((file) => download(job, file, programTitle(file.name), file.name.split("/").pop())),
+          combined ? download(job, combined, t("job.program_all", { count: programs.length }), t("job.program_all_note")) : null,
           files.has("mill_gcode.zip") ? download(job, files.get("mill_gcode.zip"), t("job.all_programs")) : null,
         ),
       ),

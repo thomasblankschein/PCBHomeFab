@@ -153,7 +153,7 @@ The page shows the progress ("This page updates itself"). The job stays in "My j
 | Rotation of the panel | Calculates the rotation for the control from the position of the second mark, see section 5. |
 | Drill assignment | Your choice for hole sizes without a drill of their own. |
 | Exposure | Picture of the mask and the downloads `exposure.pm3` and `mask.png`. |
-| Drill and mill | Picture of the panel with outlines and holes (colour = diameter) and one download per G-code program. |
+| Drill and mill | Picture of the panel with outlines and holes (colour = diameter), one download per G-code program, all programs in one file (`all_programs.nc`, with two or more tools) and all single programs as ZIP. |
 | 3D simulation | See section 10. |
 | Job description | The PDF, see section 11. |
 | All files | Everything in one ZIP. |
@@ -223,6 +223,11 @@ For each program:
 2. The program moves to the **tool change position** (X0 Y0, high up) and pauses with `M0`, spindle off.
 3. Insert the tool named in the program, set **Z0 to the panel surface**, and resume the program.
 4. At the end it parks at the tool change position with the spindle off. Continue with the next program.
+
+With two or more tools the job also has **all programs in one file**, `all_programs.nc`: the programs one after
+the other, with the same stop at the tool change position before every tool (steps 2 and 3), and only one program
+end. Load it once and resume after every tool change. Your sender must allow setting Z0 while the program waits at
+`M0`; if it does not, use the single programs.
 
 X0 Y0 is the lower left positioning mark, see section 5. Without marks, X0 Y0 is the panel origin of the mill profile (`offset_x_mm`, `offset_y_mm` on the Machines page).
 

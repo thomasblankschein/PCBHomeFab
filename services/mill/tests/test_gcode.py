@@ -105,6 +105,35 @@ def test_every_program_starts_with_a_tool_change(programs: list[gcode.Program]) 
         assert lines[start + 5] == "G0 Z3"
 
 
+def test_combined_program_has_every_program_with_a_pause_before_each_tool(programs: list[gcode.Program]) -> None:
+    combined = gcode.combine(programs)
+    lines = combined.splitlines()
+    # one tool change pause per program, each one at the tool change position with the spindle off
+    pauses = [i for i, line in enumerate(lines) if line == "M0"]
+    assert len(pauses) == len(programs) == 3
+    for pause in pauses:
+        assert lines[pause - 4 : pause - 1] == ["M5", "G0 Z30.000", "G0 X0.000 Y0.000"]
+        assert lines[pause - 1].startswith("(MSG, Insert the ")
+    # only the last program ends the run; the spindle is off before every pause
+    assert lines.count("M30") == 1 and lines[-1] == "M30"
+    for pause in pauses:
+        assert "M3 S20000" not in lines[pause - 6 : pause]
+    # the moves of every program are there, in order
+    for index, program in enumerate(programs, start=1):
+        start = lines.index(f"(--- Program {index} of 3: {program.title} ---)")
+        body = program.code.splitlines()
+        assert lines[start + 1 : start + len(body)] == body[:-1]
+    assert lines[:4] == [
+        "(PCBHomeFab: all 3 programs in one file, a pause for every tool change)",
+        *(f"({i}: {p.title})" for i, p in enumerate(programs, start=1)),
+    ]
+    # the sum of the programs, less the rise to the tool change height that every single program counts from Z0
+    # (in the combined file the next program starts where the previous one parked)
+    single = sum(gcode.estimate_seconds(p.code) for p in programs)
+    rise = 30 / gcode.RAPID_MM_MIN * 60
+    assert gcode.estimate_seconds(combined) == pytest.approx(single - 2 * rise, abs=0.01)
+
+
 MARKS_X_FLIP = [(2.0, 98.0), (158.0, 2.0)]  # design view; with flip "x" they lie at the upper right and lower left
 
 

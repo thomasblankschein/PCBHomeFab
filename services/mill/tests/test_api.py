@@ -52,13 +52,19 @@ def test_example_request_gives_programs(client: TestClient) -> None:
             "1_drill_0.8mm.nc",
             "2_drill_1.0mm.nc",
             "3_mill_1.0mm.nc",
+            "all_programs.nc",
             "preview.svg",
             "programs.json",
         ]
         index = json.loads(archive.read("programs.json"))
+        combined = archive.read("all_programs.nc").decode()
         assert archive.read("preview.svg").startswith(b"<svg")
     validate("programs", index)
     assert [p["holes"] for p in index["programs"]] == [100, 52, 2]
+    assert index["combined"]["filename"] == "all_programs.nc"
+    # about the sum of the programs (in one file the moves up to the tool change height between them are not repeated)
+    assert 0 < sum(p["estimated_s"] for p in index["programs"]) - index["combined"]["estimated_s"] < 5
+    assert combined.count("\nM0\n") == 3 and combined.rstrip().endswith("M30")
 
 
 def test_response_is_deterministic(client: TestClient) -> None:

@@ -451,6 +451,29 @@ def generate(
     return programs
 
 
+#: File name of the program with all tools one after the other.
+COMBINED_NAME = "all_programs.nc"
+
+
+def combine(programs: list[Program]) -> str:
+    """All programs one after the other in one file.
+
+    Every program already starts at the tool change position with the spindle off and waits there (``M0``) until the
+    tool is inserted and Z0 is set, and parks there at its end. The programs are therefore joined as they are; only the
+    program end (``M30``) of all but the last one is left out, so the sender runs on to the next tool."""
+    total = len(programs)
+    lines = [
+        f"(PCBHomeFab: all {total} programs in one file, a pause for every tool change)",
+        *(f"({index}: {program.title})" for index, program in enumerate(programs, start=1)),
+    ]
+    for index, program in enumerate(programs, start=1):
+        body = program.code.rstrip("\n").split("\n")
+        if index < total and body[-1] == "M30":
+            body = body[:-1]
+        lines += ["", f"(--- Program {index} of {total}: {program.title} ---)", *body]
+    return "\n".join(lines) + "\n"
+
+
 def preview_svg(placements: list[Placement], panel: Panel, mill: MillProfile, scale: float = 5.0) -> str:
     """Panel, board outlines and holes (coloured by diameter) as SVG, as the panel lies on the mill bed."""
     layout = build_layout(placements, panel, mill)

@@ -156,6 +156,7 @@ class Downstream:
             {
                 "1_drill_0.8mm.nc": "M3 S20000\nM5\nM30\n",
                 "2_mill_1.0mm.nc": "M3 S20000\nM5\nM30\n",
+                "all_programs.nc": "M0\nM3 S20000\nM5\nM0\nM3 S20000\nM5\nM30\n",
                 "preview.svg": MILL_SVG,
                 "programs.json": json.dumps(PROGRAMS),
             }

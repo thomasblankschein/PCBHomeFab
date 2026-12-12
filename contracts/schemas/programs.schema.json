@@ -16,6 +16,16 @@
       },
       "additionalProperties": false
     },
+    "combined": {
+      "type": "object",
+      "description": "Only with two or more programs: the file with all programs one after the other, with a pause (M0) at the tool change position before every tool.",
+      "required": ["filename", "estimated_s"],
+      "properties": {
+        "filename": {"const": "all_programs.nc"},
+        "estimated_s": {"type": "number", "minimum": 0, "description": "Sum of the programs, the pauses not counted."}
+      },
+      "additionalProperties": false
+    },
     "programs": {
       "type": "array",
       "items": {

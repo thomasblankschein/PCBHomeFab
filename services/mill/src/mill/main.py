@@ -134,6 +134,13 @@ def _programs(boards: dict[str, Board], layout: dict[str, Any], settings: dict[s
                 for p in programs
             ]
         }
+        if len(programs) > 1:
+            combined = gcode.combine(programs)
+            _zip_entry(archive, gcode.COMBINED_NAME, combined.encode("ascii", errors="replace"))
+            index["combined"] = {
+                "filename": gcode.COMBINED_NAME,
+                "estimated_s": round(gcode.estimate_seconds(combined), 1),
+            }
         if second_mark is not None:
             index["marks"] = {"second_x_mm": round(second_mark[0], 3), "second_y_mm": round(second_mark[1], 3)}
         _zip_entry(archive, "programs.json", json.dumps(index, indent=1))
