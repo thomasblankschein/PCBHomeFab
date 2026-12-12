@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.1 - 2026-12-12
+
+- Fix: a job made through the API without `margin_mm` was refused ("Positioning marks need a margin of at least 4.5 mm"):
+  the marks are on by default, but the margin was 3 mm. The default margin of `POST /v1/jobs` and `POST /v1/layouts` is now
+  5 mm, like in the editor, so the example of the README works again.
+
 ## 0.28.0 - 2026-12-12
 
 - **New: all programs in one file.** With two or more tools a job also gets `all_programs.nc`: the drill and mill

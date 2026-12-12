@@ -64,7 +64,7 @@ class PreviewLayoutRequest(BaseModel):
     panel: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]{1,40}$")]
     boards: list[PreviewBoard] = Field(min_length=1, max_length=50)
     gap_mm: float = Field(default=3.0, ge=0.5, le=20)
-    margin_mm: float = Field(default=3.0, ge=0, le=20)
+    margin_mm: float = Field(default=5.0, ge=0, le=20)
 
 
 class SeriesRequest(BaseModel):
@@ -354,7 +354,8 @@ def create_app(
         exposure_s: Annotated[float, Form(ge=1, le=3600)] = 120.0,
         holes: Annotated[Literal["full", "center", "none"], Form()] = "full",
         gap_mm: Annotated[float, Form(ge=0.5, le=20)] = 3.0,
-        margin_mm: Annotated[float, Form(ge=0, le=20)] = 3.0,
+        # 5 mm like the editor: room for the positioning marks, which are on by default
+        margin_mm: Annotated[float, Form(ge=0, le=20)] = 5.0,
         flip: Annotated[Literal["x", "y", "none"], Form()] = "x",
         thickness_mm: Annotated[float, Form(ge=0.4, le=3.2)] = 1.6,
         tabs: Annotated[bool, Form()] = True,

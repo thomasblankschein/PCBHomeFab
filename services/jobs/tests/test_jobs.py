@@ -630,6 +630,15 @@ def test_marks_need_room(client: TestClient) -> None:
     _problem(_post(client, ("a.zip", ZIP), marks="true", margin_mm="3"), 422, "jobs.invalid_marks")
 
 
+def test_the_default_margin_has_room_for_the_marks(client: TestClient) -> None:
+    """A job with the defaults of the API (marks on, no margin given) is accepted, like the example in the README."""
+    files = [("boards", ("a.zip", ZIP, "application/zip"))]
+    response = client.post("/v1/jobs", files=files, data={"panel": "160x100"})
+    assert response.status_code == 201
+    job = client.get(f"/v1/jobs/{response.json()['id']}").json()
+    assert job["params"]["margin_mm"] == 5.0 and job["params"]["marks"]
+
+
 def test_drill_map_is_stored_and_sent_to_the_mill(
     client: TestClient, services: Services, downstream: Downstream
 ) -> None:

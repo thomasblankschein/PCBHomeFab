@@ -8,7 +8,7 @@
   "properties": {
     "panel": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,40}$"},
     "gap_mm": {"type": "number", "minimum": 0.5, "maximum": 20, "default": 3.0},
-    "margin_mm": {"type": "number", "minimum": 0, "maximum": 20, "default": 3.0},
+    "margin_mm": {"type": "number", "minimum": 0, "maximum": 20, "default": 5.0},
     "boards": {
       "type": "array",
       "minItems": 1,
